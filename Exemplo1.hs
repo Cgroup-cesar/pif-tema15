@@ -1,44 +1,80 @@
--- Exemplo1.hs
--- Tema 15: A funcao filter
--- Exemplo conceitual: o que e um predicado e como filter funciona por dentro.
+{- 
+  Exemplo1.hs
+  Entendendo o que é filter e como ele funciona
+  
+  O QUE É FILTER?
+  Filter é uma função que "filtra" uma lista, deixando só os elementos que você quer.
+  É como um filtro de café: só passa o que atende uma condição!
+-}
 
--- Um PREDICADO e qualquer funcao que devolve Bool.
-ehPar :: Int -> Bool
-ehPar n = n `mod` 2 == 0
+-- PREDICADO: é uma função que responde "sim" ou "não" (True ou False)
+-- Exemplo: essa função verifica se um número é par
+numeroPar :: Int -> Bool
+numeroPar numero = numero `mod` 2 == 0
 
-ehPositivo :: Int -> Bool
-ehPositivo n = n > 0
+-- Outro exemplo: verifica se um número é positivo
+numeroPositivo :: Int -> Bool
+numeroPositivo numero = numero > 0
 
--- Definicao recursiva de filter (igual a do Prelude, com outro nome).
--- Para cada elemento: se o predicado aprova, ele fica; senao, e descartado.
-filtrar :: (a -> Bool) -> [a] -> [a]
-filtrar _ [] = []
-filtrar p (x:xs)
-  | p x       = x : filtrar p xs
-  | otherwise = filtrar p xs
+-- COMO FILTER FUNCIONA POR DENTRO?
+-- Vamos criar nossa própria versão para entender!
+meuFiltro :: (a -> Bool) -> [a] -> [a]
+meuFiltro _ [] = []  -- Se a lista estiver vazia, retorna vazia
+meuFiltro funcao (primeiro:resto)
+  | funcao primeiro = primeiro : meuFiltro funcao resto  -- Se passou no teste, mantém
+  | otherwise = meuFiltro funcao resto                   -- Se não passou, ignora
 
 main :: IO ()
 main = do
-  putStrLn "== filter recebe um predicado e uma lista =="
-  print (filter ehPar [1 .. 10])                    -- [2,4,6,8,10]
-  print (filter ehPositivo [-3, 5, 0, 8, -1])       -- [5,8]
-  print (filtrar ehPar [1 .. 10])                   -- igual ao filter
-
-  putStrLn "\n== Predicados anonimos (lambdas) e secoes =="
-  print (filter (\n -> n > 3) [1 .. 6 :: Int])      -- [4,5,6]
-  print (filter (> 3) [1 .. 6 :: Int])              -- mesma coisa, com secao
-  print (filter (/= ' ') "a b c")                   -- "abc"  (String e [Char])
-  print (filter (\c -> c >= 'A' && c <= 'Z') "Programacao Imperativa e Funcional")  -- "PIF"
-
-  putStrLn "\n== Combinando criterios com &&, || e not =="
-  print (filter (\n -> ehPar n && n > 4) [1 .. 10 :: Int])     -- [6,8,10]
-  print (filter (\n -> n < 3 || n > 8) [1 .. 10 :: Int])       -- [1,2,9,10]
-  print (filter (not . ehPar) [1 .. 10])                        -- [1,3,5,7,9]
-
-  putStrLn "\n== filter + map: selecionar e depois transformar =="
-  print (map (* 2) (filter ehPar [1 .. 10]))        -- [4,8,12,16,20]
-
-  putStrLn "\n== Casos limite =="
-  print (filter ehPar [])                           -- []
-  print (filter (const False) [1, 2, 3 :: Int])     -- []
-  print (filter (const True)  [1, 2, 3 :: Int])     -- [1,2,3]
+  putStrLn "=== ENTENDENDO FILTER ==="
+  putStrLn ""
+  
+  putStrLn "1) Filtrando números pares de 1 até 10:"
+  print (filter numeroPar [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  
+  putStrLn "\n2) Filtrando números positivos:"
+  print (filter numeroPositivo [-3, 5, 0, 8, -1])
+  
+  putStrLn "\n3) Nosso filtro funciona igual:"
+  print (meuFiltro numeroPar [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  
+  putStrLn "\n=== FUNÇÕES ANÔNIMAS (lambdas) ==="
+  putStrLn "Às vezes não queremos criar uma função com nome, só usar uma vez!"
+  putStrLn ""
+  
+  putStrLn "4) Números maiores que 3:"
+  print (filter (\numero -> numero > 3) [1, 2, 3, 4, 5, 6])
+  
+  putStrLn "\n5) Removendo espaços de um texto:"
+  print (filter (\letra -> letra /= ' ') "a b c")
+  
+  putStrLn "\n6) Pegando só letras maiúsculas:"
+  print (filter (\letra -> letra >= 'A' && letra <= 'Z') "Programacao Imperativa e Funcional")
+  
+  putStrLn "\n=== COMBINANDO CONDIÇÕES ==="
+  putStrLn ""
+  
+  putStrLn "7) Pares E maiores que 4 (usa &&):"
+  print (filter (\n -> numeroPar n && n > 4) [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  
+  putStrLn "\n8) Menores que 3 OU maiores que 8 (usa ||):"
+  print (filter (\n -> n < 3 || n > 8) [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  
+  putStrLn "\n9) Números ímpares (usando NOT):"
+  print (filter (not . numeroPar) [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  
+  putStrLn "\n=== FILTER + MAP: selecionando e transformando ==="
+  putStrLn "Primeiro filtra os pares, depois multiplica por 2:"
+  print (map (* 2) (filter numeroPar [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+  
+  putStrLn "\n=== CASOS ESPECIAIS ==="
+  putStrLn ""
+  
+  putStrLn "10) Filtrar lista vazia:"
+  print (filter numeroPar [])
+  
+  putStrLn "\n11) Nenhum elemento passa (todos False):"
+  print (filter (const False) [1, 2, 3])
+  
+  putStrLn "\n12) Todos passam (todos True):"
+  print (filter (const True) [1, 2, 3])

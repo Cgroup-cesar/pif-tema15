@@ -1,10 +1,19 @@
--- Aplicacao.hs
--- Tema 15: A funcao filter em um catalogo de produtos
--- Cada produto e uma tupla (nome, categoria, preco, estoque).
--- Regras do tema: meuFilter e recursiva e nao usa filter; as outras quatro
--- funcoes usam filter/meuFilter, sem recursao explicita.
+{-
+  Aplicacao.hs
+  CATÁLOGO DE PRODUTOS usando filter
+  
+  O QUE ESSE PROGRAMA FAZ?
+  Imagine uma loja que tem vários produtos. Cada produto tem:
+  - Nome (exemplo: "Mouse")
+  - Categoria (exemplo: "info")  
+  - Preço (exemplo: 80.0)
+  - Estoque (exemplo: 5 unidades)
+  
+  Vamos aprender a FILTRAR esses produtos de várias formas!
+-}
 
--- Catalogo completo usado na demonstracao: (nome, categoria, preco, estoque).
+-- CATÁLOGO COMPLETO: nossa "loja virtual"
+-- Cada produto é: (nome, categoria, preço, estoque)
 catalogo :: [(String, String, Double, Int)]
 catalogo =
   [ ("Mouse",          "info",      80,   5)
@@ -18,106 +27,145 @@ catalogo =
   , ("Mouse pad",      "info",      40,   7)
   ]
 
--- Catalogo pequeno usado nos exemplos do enunciado.
+-- Catálogo pequeno para testes simples
 cat :: [(String, String, Double, Int)]
 cat = [("Mouse","info",80,5),("Teclado","info",150,0),("Livro","papelaria",60,3)]
 
--- ---------------------------------------------------------------------------
--- Funcoes obrigatorias
--- ---------------------------------------------------------------------------
+-- ===========================================================================
+-- FUNÇÕES PRINCIPAIS
+-- ===========================================================================
 
--- 1. Reimplementacao recursiva de filter.
+-- 1. NOSSO PRÓPRIO FILTER (feito do zero!)
+-- Entrada: uma função de teste e uma lista
+-- Saída: nova lista só com elementos que passaram no teste
 meuFilter :: (a -> Bool) -> [a] -> [a]
-meuFilter _ [] = []
-meuFilter p (x:xs)
-  | p x       = x : meuFilter p xs
-  | otherwise = meuFilter p xs
+meuFilter _ [] = []  -- Lista vazia? Retorna vazia
+meuFilter funcaoTeste (primeiro:resto)
+  | funcaoTeste primeiro = primeiro : meuFilter funcaoTeste resto  -- Passou? Mantém!
+  | otherwise = meuFilter funcaoTeste resto                        -- Não passou? Ignora!
 
--- 2. Produtos de uma categoria.
---    Lambda com pattern matching na tupla de 4 elementos: so a categoria importa.
+-- 2. BUSCAR PRODUTOS POR CATEGORIA
+-- Exemplo: porCategoria "papelaria" cat
+-- Retorna só os produtos que são da categoria especificada
 porCategoria :: String -> [(String, String, Double, Int)] -> [(String, String, Double, Int)]
-porCategoria categoria = meuFilter (\(_, c, _, _) -> c == categoria)
+porCategoria categoria = meuFilter (\(_, cat, _, _) -> cat == categoria)
+-- Explicação: (_, cat, _, _) pega só a categoria e ignora o resto!
 
--- 3. Produtos com preco entre minimo e maximo, inclusive.
+-- 3. BUSCAR PRODUTOS POR FAIXA DE PREÇO
+-- Exemplo: faixaDePreco 50 100 cat
+-- Retorna produtos que custam entre 50 e 100 reais
 faixaDePreco :: Double -> Double -> [(String, String, Double, Int)] -> [(String, String, Double, Int)]
-faixaDePreco minimo maximo = meuFilter (\(_, _, p, _) -> p >= minimo && p <= maximo)
+faixaDePreco minimo maximo = meuFilter (\(_, _, preco, _) -> preco >= minimo && preco <= maximo)
+-- Explicação: (_, _, preco, _) pega só o preço!
 
--- 4. Nomes dos produtos com estoque > 0: filter seleciona, map transforma.
+-- 4. PRODUTOS DISPONÍVEIS (com estoque)
+-- Retorna só os NOMES dos produtos que têm estoque maior que zero
 disponiveis :: [(String, String, Double, Int)] -> [String]
-disponiveis produtos = map (\(n, _, _, _) -> n) (meuFilter (\(_, _, _, e) -> e > 0) produtos)
+disponiveis produtos = map pegaNome (meuFilter temEstoque produtos)
+  where
+    temEstoque (_, _, _, estoque) = estoque > 0
+    pegaNome (nome, _, _, _) = nome
 
--- 5. (atendem, nao atendem). O segundo filtro usa o predicado negado.
+-- 5. SEPARAR EM DOIS GRUPOS
+-- Separa uma lista em dois grupos: os que passam no teste e os que não passam
+-- Exemplo: separarPor even [1,2,3,4,5,6] dá ([2,4,6], [1,3,5])
 separarPor :: (a -> Bool) -> [a] -> ([a], [a])
-separarPor p xs = (meuFilter p xs, meuFilter (not . p) xs)
+separarPor teste lista = (passaram, naoPassaram)
+  where
+    passaram = meuFilter teste lista
+    naoPassaram = meuFilter (not . teste) lista
 
--- ---------------------------------------------------------------------------
--- Funcao de extensao (criada pela equipe)
--- ---------------------------------------------------------------------------
+-- ===========================================================================
+-- FUNÇÃO EXTRA: BUSCA POR NOME
+-- ===========================================================================
 
--- Busca por trecho do nome, sem diferenciar maiusculas de minusculas.
--- buscarPorNome "mouse" catalogo  ->  Mouse e Mouse pad
+-- BUSCAR PRODUTOS POR PARTE DO NOME
+-- Exemplo: buscarPorNome "mouse" catalogo encontra "Mouse" e "Mouse pad"
+-- Não diferencia maiúsculas de minúsculas!
 buscarPorNome :: String -> [(String, String, Double, Int)] -> [(String, String, Double, Int)]
-buscarPorNome trecho = meuFilter (\(n, _, _, _) -> contem (minusculas trecho) (minusculas n))
+buscarPorNome trecho = meuFilter (\(nome, _, _, _) -> contem (deixarMinusculo trecho) (deixarMinusculo nome))
 
--- Auxiliar: converte A..Z para a..z sem importar Data.Char
--- (fromEnum/toEnum sao do Prelude; a distancia entre 'A' e 'a' e 32).
-minusculas :: String -> String
-minusculas = map minuscula
+-- Converte um texto todo para minúsculas
+-- Exemplo: deixarMinusculo "MOUSE" = "mouse"
+deixarMinusculo :: String -> String
+deixarMinusculo = map converteLetra
   where
-    minuscula c
-      | c >= 'A' && c <= 'Z' = toEnum (fromEnum c + 32)
-      | otherwise            = c
+    converteLetra letra
+      | letra >= 'A' && letra <= 'Z' = toEnum (fromEnum letra + 32)  -- A-Z vira a-z
+      | otherwise = letra
 
--- Auxiliar: 'agulha' aparece em algum ponto do 'palheiro'?
--- (Data.List.isInfixOf faria isso, mas mantivemos so o Prelude.)
+-- Verifica se um texto está contido em outro
+-- Exemplo: contem "mou" "mouse" = True
 contem :: String -> String -> Bool
-contem agulha palheiro = any comecaCom sufixos
+contem pedaco texto = any comecaCom pedacos
   where
-    comecaCom s = take (length agulha) s == agulha
-    sufixos     = [ drop i palheiro | i <- [0 .. length palheiro] ]
+    comecaCom parte = take (length pedaco) parte == pedaco
+    pedacos = [ drop i texto | i <- [0 .. length texto] ]
 
--- ---------------------------------------------------------------------------
--- Demonstracao
--- ---------------------------------------------------------------------------
-
+-- ===========================================================================
+-- FUNÇÃO PARA MOSTRAR PRODUTOS BONITO NA TELA
+-- ===========================================================================
 mostrar :: [(String, String, Double, Int)] -> IO ()
-mostrar [] = putStrLn "  (nenhum produto)"
-mostrar ps = mapM_ linha ps
+mostrar [] = putStrLn "  (nenhum produto encontrado)"
+mostrar produtos = mapM_ mostrarLinha produtos
   where
-    linha (n, c, p, e) = putStrLn ("  " ++ n ++ " | " ++ c ++ " | R$ " ++ show p ++ " | estoque " ++ show e)
+    mostrarLinha (nome, categoria, preco, estoque) = 
+      putStrLn ("  " ++ nome ++ " | " ++ categoria ++ " | R$ " ++ show preco ++ " | estoque: " ++ show estoque)
 
+-- ===========================================================================
+-- PROGRAMA PRINCIPAL - TESTANDO TUDO!
+-- ===========================================================================
 main :: IO ()
 main = do
-  putStrLn "=== Catalogo de produtos com filter (Tema 15) ==="
+  putStrLn "╔═══════════════════════════════════════════════════════════════╗"
+  putStrLn "║        CATÁLOGO DE PRODUTOS - Aprendendo Filter!             ║"
+  putStrLn "╚═══════════════════════════════════════════════════════════════╝"
 
-  putStrLn "\n-- 1. meuFilter"
-  print (meuFilter even [1 .. 10 :: Int])          -- [2,4,6,8,10]
-  print (meuFilter even ([] :: [Int]))             -- []
-  print (meuFilter (> 100) [1, 2, 3 :: Int])       -- []
+  putStrLn "\n📦 TESTE 1: meuFilter - Nosso filtro caseiro"
+  putStrLn "Números pares de 1 a 10:"
+  print (meuFilter even [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  putStrLn "Lista vazia:"
+  print (meuFilter even ([] :: [Int]))
+  putStrLn "Nenhum número maior que 100:"
+  print (meuFilter (> 100) [1, 2, 3 :: Int])
 
-  putStrLn "\n-- 2. porCategoria"
-  print (porCategoria "papelaria" cat)             -- [("Livro","papelaria",60.0,3)]
-  print (porCategoria "brinquedos" cat)            -- []
+  putStrLn "\n📂 TESTE 2: porCategoria - Buscando por categoria"
+  putStrLn "Produtos de papelaria:"
+  print (porCategoria "papelaria" cat)
+  putStrLn "Produtos de brinquedos (não existe):"
+  print (porCategoria "brinquedos" cat)
 
-  putStrLn "\n-- 3. faixaDePreco"
-  print (faixaDePreco 70 200 cat)                  -- Mouse e Teclado
-  print (faixaDePreco 80 80 cat)                   -- limites inclusivos: Mouse
-  print (faixaDePreco 200 70 cat)                  -- minimo > maximo: []
+  putStrLn "\n💰 TESTE 3: faixaDePreco - Buscando por preço"
+  putStrLn "Produtos entre R$ 70 e R$ 200:"
+  print (faixaDePreco 70 200 cat)
+  putStrLn "Produtos que custam exatamente R$ 80:"
+  print (faixaDePreco 80 80 cat)
+  putStrLn "Preço mínimo maior que máximo (lista vazia):"
+  print (faixaDePreco 200 70 cat)
 
-  putStrLn "\n-- 4. disponiveis"
-  print (disponiveis cat)                          -- ["Mouse","Livro"]
-  print (disponiveis [])                           -- []
+  putStrLn "\n✅ TESTE 4: disponiveis - Produtos com estoque"
+  putStrLn "Nomes dos produtos disponíveis:"
+  print (disponiveis cat)
+  putStrLn "Lista vazia:"
+  print (disponiveis [])
 
-  putStrLn "\n-- 5. separarPor"
-  print (separarPor even [1 .. 6 :: Int])          -- ([2,4,6],[1,3,5])
-  let (comEstoque, semEstoque) = separarPor (\(_, _, _, e) -> e > 0) catalogo
-  putStrLn ("  com estoque: " ++ show (length comEstoque) ++ " | sem estoque: " ++ show (length semEstoque))
+  putStrLn "\n🔀 TESTE 5: separarPor - Dividindo em dois grupos"
+  putStrLn "Separar números pares e ímpares de 1 a 6:"
+  print (separarPor even [1, 2, 3, 4, 5, 6 :: Int])
+  let (comEstoque, semEstoque) = separarPor (\(_, _, _, estoque) -> estoque > 0) catalogo
+  putStrLn ("Com estoque: " ++ show (length comEstoque) ++ " produtos | Sem estoque: " ++ show (length semEstoque) ++ " produtos")
 
-  putStrLn "\n-- Extensao: buscarPorNome"
+  putStrLn "\n🔍 TESTE 6: buscarPorNome - Busca inteligente (EXTRA!)"
+  putStrLn "Buscando 'mouse' (encontra Mouse e Mouse pad):"
   mostrar (buscarPorNome "mouse" catalogo)
+  putStrLn "\nBuscando 'CAIXA' (não diferencia maiúsculas):"
   mostrar (buscarPorNome "CAIXA" catalogo)
+  putStrLn "\nBuscando 'xyz' (não existe):"
   mostrar (buscarPorNome "xyz" catalogo)
 
-  putStrLn "\n-- Situacao pratica: 'produtos de info ate R$ 200 que tenho para vender'"
+  putStrLn "\n🎯 SITUAÇÃO REAL: Quero produtos de informática até R$ 200 que estão disponíveis"
   mostrar (faixaDePreco 0 200 (porCategoria "info" catalogo))
+  putStrLn "Só os nomes:"
   print (disponiveis (faixaDePreco 0 200 (porCategoria "info" catalogo)))
+  
+  putStrLn "\n✨ Fim dos testes! ✨"

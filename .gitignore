@@ -1,0 +1,15 @@
+# Arquivos de compilação do Haskell
+*.hi
+*.o
+exemplo1
+aplicacao
+desafio
+interacao
+
+# Arquivos de compilação do C
+catalogo
+*.out
+
+# Arquivos do sistema
+.DS_Store
+*~

@@ -1,45 +1,89 @@
--- Interacao.hs
--- Atividade rapida com a turma (2-3 min): "traduza a consulta para um predicado".
--- 1) Lemos uma consulta em portugues e a turma dita o predicado (lambda).
--- 2) Antes de executar, a turma PREVE quais produtos aparecem.
--- 3) Rodamos aqui para conferir. As respostas estao no ROTEIRO.md.
+{-
+  Interacao.hs
+  ATIVIDADE INTERATIVA - Traduzindo consultas para código!
+  
+  COMO FUNCIONA?
+  Vamos ler consultas em português e mostrar o código que faz isso.
+  É como traduzir o que queremos para a "linguagem do computador"!
+-}
 
+-- Definindo como é um Produto: (nome, categoria, preço, estoque)
 type Produto = (String, String, Double, Int)
 
+-- NOSSO CATÁLOGO DE TESTE
 catalogo :: [Produto]
 catalogo =
-  [ ("Mouse", "info", 80, 5), ("Teclado", "info", 150, 0)
-  , ("Livro", "papelaria", 60, 3), ("Monitor", "info", 899, 2)
-  , ("Caderno", "papelaria", 25, 10), ("Caneta", "papelaria", 3.5, 0)
-  , ("Fone de ouvido", "audio", 199, 4), ("Caixa de som", "audio", 350, 0) ]
+  [ ("Mouse", "info", 80, 5)
+  , ("Teclado", "info", 150, 0)
+  , ("Livro", "papelaria", 60, 3)
+  , ("Monitor", "info", 899, 2)
+  , ("Caderno", "papelaria", 25, 10)
+  , ("Caneta", "papelaria", 3.5, 0)
+  , ("Fone de ouvido", "audio", 199, 4)
+  , ("Caixa de som", "audio", 350, 0)
+  ]
 
-nomes :: [Produto] -> [String]
-nomes = map (\(n, _, _, _) -> n)
+-- Função auxiliar: pega só os nomes dos produtos
+pegarNomes :: [Produto] -> [String]
+pegarNomes = map (\(nome, _, _, _) -> nome)
 
--- Consulta 1: "produtos de papelaria que estao em falta"
-consulta1 :: [Produto] -> [String]
-consulta1 = nomes . filter (\(_, c, _, e) -> c == "papelaria" && e == 0)
+-- ===========================================================================
+-- CONSULTA 1: "Produtos de papelaria que estão em falta"
+-- ===========================================================================
+-- Queremos: categoria = "papelaria" E estoque = 0
+consultaPapelariaEmFalta :: [Produto] -> [String]
+consultaPapelariaEmFalta = pegarNomes . filter (\(_, categoria, _, estoque) -> 
+  categoria == "papelaria" && estoque == 0)
 
--- Consulta 2: "tudo que custa menos de 100 OU e de audio"
-consulta2 :: [Produto] -> [String]
-consulta2 = nomes . filter (\(_, c, p, _) -> p < 100 || c == "audio")
+-- ===========================================================================
+-- CONSULTA 2: "Tudo que custa menos de 100 OU é de áudio"
+-- ===========================================================================
+-- Queremos: preço < 100 OU categoria = "audio"
+consultaBaratoOuAudio :: [Produto] -> [String]
+consultaBaratoOuAudio = pegarNomes . filter (\(_, categoria, preco, _) -> 
+  preco < 100 || categoria == "audio")
 
--- Consulta 3 (pegadinha): "produtos que NAO sao de info e tem estoque"
-consulta3 :: [Produto] -> [String]
-consulta3 = nomes . filter (\(_, c, _, e) -> not (c == "info") && e > 0)
+-- ===========================================================================
+-- CONSULTA 3: "Produtos que NÃO são de informática e têm estoque"
+-- ===========================================================================
+-- Queremos: NÃO é "info" E estoque > 0
+consultaNaoInfoComEstoque :: [Produto] -> [String]
+consultaNaoInfoComEstoque = pegarNomes . filter (\(_, categoria, _, estoque) -> 
+  not (categoria == "info") && estoque > 0)
 
--- Bonus "encontre o erro": a intencao era "estoque entre 1 e 5",
--- mas o predicado usa || em vez de && e aprova TODOS os produtos.
-consultaErrada :: [Produto] -> [String]
-consultaErrada = nomes . filter (\(_, _, _, e) -> e >= 1 || e <= 5)
+-- ===========================================================================
+-- BÔNUS - ENCONTRE O ERRO! 🐛
+-- ===========================================================================
+-- INTENÇÃO: "Produtos com estoque entre 1 e 5"
+-- PROBLEMA: Usamos OU (||) em vez de E (&&)
+-- RESULTADO: Aceita TODOS os produtos! Por quê?
+-- Porque TODO número é >= 1 OU <= 5 (pense nisso!)
+consultaERRADA :: [Produto] -> [String]
+consultaERRADA = pegarNomes . filter (\(_, _, _, estoque) -> 
+  estoque >= 1 || estoque <= 5)  -- 🐛 ERRO AQUI!
+
+-- A versão CORRETA seria:
+consultaCORRETA :: [Produto] -> [String]
+consultaCORRETA = pegarNomes . filter (\(_, _, _, estoque) -> 
+  estoque >= 1 && estoque <= 5)  -- ✅ CORRETO!
 
 main :: IO ()
 main = do
-  putStrLn "1) papelaria em falta:"
-  print (consulta1 catalogo)
-  putStrLn "2) menos de 100 ou audio:"
-  print (consulta2 catalogo)
-  putStrLn "3) nao-info com estoque:"
-  print (consulta3 catalogo)
-  putStrLn "Bonus) estoque entre 1 e 5 (com bug):"
-  print (consultaErrada catalogo)
+  putStrLn "═══════════════════════════════════════════"
+  putStrLn "   CONSULTAS AO CATÁLOGO"
+  putStrLn "═══════════════════════════════════════════"
+  
+  putStrLn "\n📋 CONSULTA 1: Papelaria em falta (estoque = 0)"
+  print (consultaPapelariaEmFalta catalogo)
+  
+  putStrLn "\n💰 CONSULTA 2: Produtos baratos (< R$100) OU de áudio"
+  print (consultaBaratoOuAudio catalogo)
+  
+  putStrLn "\n🔍 CONSULTA 3: Não é informática E tem estoque"
+  print (consultaNaoInfoComEstoque catalogo)
+  
+  putStrLn "\n🐛 BÔNUS - CÓDIGO COM ERRO (deveria pegar estoque 1-5, mas pega TUDO!):"
+  print (consultaERRADA catalogo)
+  
+  putStrLn "\n✅ VERSÃO CORRETA (estoque entre 1 e 5):"
+  print (consultaCORRETA catalogo)
