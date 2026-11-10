@@ -2,7 +2,7 @@
 
 **Disciplina:** Programação Imperativa e Funcional — CESAR School, 2026.2 — Prof. Roni Maciel  
 **Equipe:** Predicado  
-**Integrantes:** Lucas Calixto, [Integrante 2], [Integrante 3], [Integrante 4]
+**Integrantes:** Lucas Calixto, Leandro Carvalho, Yasmin Lopes, João Vitor Rodrigues, Sérgio Bione, Miguel Cabral
 
 ## 🎯 O que é este projeto?
 
