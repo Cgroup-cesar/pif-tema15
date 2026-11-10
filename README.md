@@ -2,7 +2,7 @@
 
 **Disciplina:** Programação Imperativa e Funcional — CESAR School, 2026.2 — Prof. Roni Maciel
 **Equipe:** Predicado
-**Integrantes:** Lucas Calixto, [Integrante 2], [Integrante 3], [Integrante 4]
+**Integrantes:** Lucas Calixto, Leandro Carvalho, Yasmin Lopes, João Vitor Rodrigues, Sérgio Bione, Miguel Cabral
 
 `filter` recebe um **predicado** (uma função `a -> Bool`) e uma lista, e devolve só os elementos
 aprovados. É a versão funcional do laço `for` + `if` do C. Aplicamos o conceito a um catálogo em que
